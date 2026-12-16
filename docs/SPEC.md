@@ -42,7 +42,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | AC10 | Tags must already exist: they are matched by name, case-insensitively (A14). A tag that does not exist is rejected with `400` naming it and listing the valid tags, and nothing is stored (A15). Repeated tags in the request are stored once. |
 | AC11 | If the albums service fails or does not answer within 5 seconds, `502`, and nothing is stored. |
 | AC12 | The product and its tag links are stored in one transaction: a failure stores nothing. |
-| AC13 | Submitting the "Add New Car" form calls the endpoint. On success the dialog closes and the form resets. On error the message is shown in the dialog, which stays open. |
+| AC13 | The form suggests models and tags from the loaded orders and descriptions from the album titles; only listed tags can be chosen, and number fields accept only digits (A16). Submitting the "Add New Car" form calls the endpoint. On success the dialog closes and the form resets. On error the message is shown in the dialog, which stays open. |
 
 ### 3. Update order status
 
@@ -94,6 +94,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | A13 | Buttons that cannot act are shown disabled, not hidden. The server still validates every transition. | The user sees which actions exist and which do not apply, and no click leads to a predictable error. The server stays the source of truth. |
 | A14 | Tag names match case-insensitively (`suv` is `SUV`), and the stored tag keeps its existing spelling. | Tag names are labels, not codes: a different case is a typing difference, not a different tag. It also prevents near-duplicates such as `SUV` and `suv`. |
 | A15 | New products can only use existing tags; unknown tags are rejected instead of created. A product may have no tags. | The assignment does not say tags can be created from this form. Tags are a shared catalogue used by the search (task 5), so free-text creation would fill it with typos and duplicates. Managing tags would be a separate feature. |
+| A16 | The form's suggestions come from data the page already has or can read directly: models and tags from the loaded orders, descriptions from the public albums endpoint. No endpoint was added for them. The server still validates everything. | Good guidance for the user at no extra API surface. Limitation: a tag no order uses yet is not suggested. A `GET /api/tags` endpoint is the proper source and is listed under "With more time". |
 
 ## Data findings
 

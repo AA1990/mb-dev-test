@@ -1,5 +1,8 @@
 import CustomError, { RESPONSE_CODES } from "@/types/api";
 
+// Valid descriptions are the titles of these albums (README, task 2). Also used by the form for suggestions.
+export const ALBUMS_URL = "https://jsonplaceholder.typicode.com/albums";
+
 export interface NewProduct {
   model: string;
   description: string;

@@ -154,18 +154,44 @@ describe('OrderTable', () => {
   });
 
   describe('Add New Car', () => {
-    async function fillForm() {
+    const ALBUMS = [{ id: 1, title: 'quidem molestiae enim' }, { id: 2, title: 'sunt qui excepturi placeat culpa' }];
+
+    beforeEach(() => {
+      mockedAxios.get.mockImplementation(async (url: string) =>
+        url === '/api/orders' ? { data: mockOrders } : { data: ALBUMS }
+      );
+    });
+
+    async function openDialog() {
       renderComponent();
       fireEvent.click(await screen.findByRole('button', { name: 'Add new Car' }));
-      const dialog = within(await screen.findByRole('dialog'));
-      fireEvent.change(dialog.getByLabelText('Model'), { target: { value: 'GLA' } });
-      fireEvent.change(dialog.getByLabelText('Description'), { target: { value: 'quidem molestiae enim' } });
+      return within(await screen.findByRole('dialog'));
+    }
+
+    // Types in an autocomplete and picks the suggestion with that exact name.
+    async function pick(dialog: ReturnType<typeof within>, label: string, typed: string, option: string) {
+      fireEvent.change(dialog.getByLabelText(label), { target: { value: typed } });
+      fireEvent.click(await screen.findByRole('option', { name: option }));
+    }
+
+    async function fillForm() {
+      const dialog = await openDialog();
+      await pick(dialog, 'Model', 'A-', 'A-Class');
+      await pick(dialog, 'Description', 'quidem', 'quidem molestiae enim');
       fireEvent.change(dialog.getByLabelText('Year'), { target: { value: '2026' } });
       fireEvent.change(dialog.getByLabelText('Gears'), { target: { value: '6' } });
-      fireEvent.change(dialog.getByLabelText('Tags'), { target: { value: 'SUV' } });
-      fireEvent.click(dialog.getByRole('button', { name: 'Add Tag' }));
+      await pick(dialog, 'Tags', 'Merc', 'Mercedes');
       return dialog;
     }
+
+    it('AC13: suggests models and tags from the orders, and descriptions from the album titles', async () => {
+      const dialog = await openDialog();
+
+      fireEvent.change(dialog.getByLabelText('Tags'), { target: { value: '' } });
+      fireEvent.mouseDown(dialog.getByLabelText('Tags'));
+      expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Hatchback', 'Mercedes']);
+      await waitFor(() => expect(mockedAxios.get).toHaveBeenCalledWith('https://jsonplaceholder.typicode.com/albums'));
+    });
 
     it('AC13: submits the form with numbers and tags, then closes and resets it', async () => {
       mockedAxios.post.mockResolvedValue({ data: { productId: 28 } });
@@ -175,11 +201,11 @@ describe('OrderTable', () => {
 
       await waitFor(() =>
         expect(mockedAxios.post).toHaveBeenCalledWith('/api/products', {
-          model: 'GLA',
+          model: 'A-Class',
           description: 'quidem molestiae enim',
           year: 2026,
           gears: 6,
-          tags: ['SUV'],
+          tags: ['Mercedes'],
         })
       );
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -198,18 +224,20 @@ describe('OrderTable', () => {
       const alert = await dialog.findByRole('alert');
       expect(alert).toHaveTextContent('Invalid product.');
       expect(alert).toHaveTextContent('year must be an integer from 1886 to 2027');
-      expect(dialog.getByLabelText('Model')).toHaveValue('GLA');
+      expect(dialog.getByLabelText('Model')).toHaveValue('A-Class');
     });
 
-    it('AC13: sends empty number fields as null', async () => {
+    it('AC13: number fields keep only digits, and empty ones are sent as null', async () => {
       mockedAxios.post.mockReturnValue(new Promise(() => {}));
-      renderComponent();
-      fireEvent.click(await screen.findByRole('button', { name: 'Add new Car' }));
+      const dialog = await openDialog();
 
-      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Add Car' }));
+      fireEvent.change(dialog.getByLabelText('Year'), { target: { value: '20a2-6' } });
+      fireEvent.change(dialog.getByLabelText('Gears'), { target: { value: 'asda' } });
+      fireEvent.click(dialog.getByRole('button', { name: 'Add Car' }));
 
+      expect(dialog.getByLabelText('Year')).toHaveValue('2026');
       await waitFor(() =>
-        expect(mockedAxios.post).toHaveBeenCalledWith('/api/products', expect.objectContaining({ year: null, gears: null }))
+        expect(mockedAxios.post).toHaveBeenCalledWith('/api/products', expect.objectContaining({ year: 2026, gears: null }))
       );
     });
   });

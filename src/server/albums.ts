@@ -1,7 +1,8 @@
 import axios from "axios";
+import { ALBUMS_URL } from "@/domain/product";
 import CustomError, { RESPONSE_CODES } from "@/types/api";
 
-export const ALBUMS_URL = "https://jsonplaceholder.typicode.com/albums";
+export { ALBUMS_URL };
 const TIMEOUT_MS = 5_000;
 
 // Fetched on every request, so a new album is valid at once (SPEC A4). If the service is down, slow or
