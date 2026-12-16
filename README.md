@@ -1,5 +1,7 @@
 # Developer Test - Mercedes-Benz
 
+> **Solution:** how to run it, what was built, design decisions and findings are in [SOLUTION.md](SOLUTION.md). Rules and assumptions are in [docs/SPEC.md](docs/SPEC.md). The instructions below are unchanged.
+
 Welcome to the Backend test for Mercedes-Benz! Below, you will find the instructions to complete the test.
 
 ## Setup
