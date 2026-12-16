@@ -21,6 +21,8 @@ import {
   Chip
 } from '@mui/material';
 import { Order } from '@/types/order';
+import { canCancel, nextStatus } from '@/domain/orderStatus';
+import { formatDateTime } from '@/utils/formatDateTime';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -199,11 +201,23 @@ export const OrderTable = () => {
           </TableHead>
           <TableBody>
             {orders.map((order) => (
-              <TableRow key={order.order_id}>
-                <TableCell>{order.order_id}</TableCell>
+              <TableRow key={order.orderId}>
+                <TableCell>{order.orderId}</TableCell>
+                <TableCell>{order.user ?? '-'}</TableCell>
+                <TableCell>{order.model ?? '-'}</TableCell>
                 <TableCell>
+                  {order.tags.map((tag) => (
+                    <Chip key={tag} label={tag} size="small" style={{ margin: '2px' }} />
+                  ))}
+                </TableCell>
+                <TableCell>{formatDateTime(order.orderDate)}</TableCell>
+                <TableCell>{formatDateTime(order.currentStatusDate)}</TableCell>
+                <TableCell>{order.status ?? '-'}</TableCell>
+                <TableCell>
+                  {/* Disabled rather than hidden when there is no next status (SPEC A13). */}
                   <Button
                     variant="contained"
+                    disabled={nextStatus(order.status) === null}
                     onClick={() => console.log('NEXT STEP')}
                   >
                     Next Step
@@ -212,6 +226,7 @@ export const OrderTable = () => {
                 <TableCell>
                   <Button
                     variant="contained"
+                    disabled={!canCancel(order.status)}
                     onClick={() => console.log('Cancel')}
                   >
                     Cancel
