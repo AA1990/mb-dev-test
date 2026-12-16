@@ -97,4 +97,26 @@ Every endpoint was also checked by hand against the seeded database. That check 
 
 ## Use of AI
 
-<!-- Write this section in your own words. -->
+I used Claude (Anthropic) as a coding assistant throughout this challenge. My role was to define the approach, make the product and design decisions, and verify the result; the assistant wrote most of the code and tests under that direction.
+
+**How I worked**
+
+- Spec first: before any code, I had the requirements written as numbered acceptance criteria and assumptions ([docs/SPEC.md](docs/SPEC.md)), and worked one criterion at a time, each one tested and committed before the next.
+- Every ambiguity became an explicit, documented decision instead of a silent guess.
+
+**Decisions I made**
+
+- Cancel is not in the assignment. I chose to implement it, limited to Pending orders, inferred from the seed data and common practice, and documented that on a real team I would confirm the rule with the product owner first (A12).
+- Unavailable actions are disabled rather than hidden, because I prioritised UX (A13).
+- Tags: products may only use existing tags, never create new ones, and names match case-insensitively, both recorded as assumptions (A14, A15).
+- Autocomplete without adding endpoints: suggestions come from data the page already has, with a proper `GET /api/tags` listed as the next step (A16).
+- I questioned whether "a report for each product" meant all products or a selected one, which led to assumption A17 and the product filter, and asked for the report to be visible in the UI.
+- I asked for the search results to show the user id and the matching orders, so each result explains why the user is in it.
+- I kept the assignment README unchanged and put the solution notes in this separate file.
+
+**How I verified it**
+
+- I tested every feature in the browser against the seeded database and reported the UI issues I found (overlapping labels, unclear search results), which were then fixed.
+- I reviewed the changes and the reasoning behind them, and I can walk through any part of the code in the review.
+
+The assistant also surfaced several of the data findings (F1, F2, F6) while checking queries against the database; I decided how each one should be handled.
