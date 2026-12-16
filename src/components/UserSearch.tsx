@@ -143,15 +143,19 @@ export const UserSearch = () => {
         <Table size="small" sx={{ mt: 2 }} aria-label="Users found">
           <TableHead>
             <TableRow>
+              <TableCell>User ID</TableCell>
               <TableCell>Name</TableCell>
               <TableCell>Email</TableCell>
+              <TableCell>Matching orders</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {search.data.map((user) => (
               <TableRow key={user.userId}>
+                <TableCell>{user.userId}</TableCell>
                 <TableCell>{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>
+                <TableCell>{user.orderIds.map((id) => `#${id}`).join(', ')}</TableCell>
               </TableRow>
             ))}
           </TableBody>

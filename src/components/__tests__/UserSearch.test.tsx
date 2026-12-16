@@ -11,7 +11,7 @@ setLogger({ log: () => {}, warn: () => {}, error: () => {} });
 const orders = [
   { orderId: 1, user: 'John Doe', model: 'GLA', tags: ['Mercedes', 'SUV'], orderDate: '', status: 'Pending', currentStatusDate: null },
 ];
-const users = [{ userId: 1, name: 'John Doe', email: 'john.doe@example.com' }];
+const users = [{ userId: 1, name: 'John Doe', email: 'john.doe@example.com', orderIds: [1, 13] }];
 
 function renderSearch(searchResult: () => Promise<unknown>) {
   mockedAxios.get.mockImplementation((url: string) => (url === '/api/orders' ? Promise.resolve({ data: orders }) : searchResult()));
@@ -47,6 +47,7 @@ describe('UserSearch', () => {
     );
     const results = within(await panel.findByRole('table', { name: 'Users found' }));
     expect(results.getByText('john.doe@example.com')).toBeInTheDocument();
+    expect(results.getByText('#1, #13')).toBeInTheDocument();
   });
 
   it('AC30: says so when no user matches', async () => {

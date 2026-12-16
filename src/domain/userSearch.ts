@@ -13,6 +13,8 @@ export interface FoundUser {
   userId: number;
   name: string;
   email: string;
+  // The user's orders that match every filter: why the user is in the result.
+  orderIds: number[];
 }
 
 type Query = Partial<Record<string, string | string[]>>;
@@ -67,7 +69,7 @@ function isIsoDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-// One order must match every filter given, and each user is listed once (AC22).
+// One order must match every filter given, and each user is listed once with those orders (AC22).
 // Every value is a bind parameter, so the input can never change the SQL.
 export function buildUserSearchQuery(filters: UserSearchFilters): { text: string; values: unknown[] } {
   const conditions: string[] = [];
@@ -102,11 +104,12 @@ export function buildUserSearchQuery(filters: UserSearchFilters): { text: string
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join("\n    AND ")}` : "";
   const text = `
-  SELECT DISTINCT u.user_id, u.name, u.email
+  SELECT u.user_id, u.name, u.email, ARRAY_AGG(o.order_id ORDER BY o.order_id) AS order_ids
   FROM users u
   JOIN orders o ON o.user_id = u.user_id
   JOIN products p ON p.product_id = o.product_id
   ${where}
+  GROUP BY u.user_id, u.name, u.email
   ORDER BY u.name, u.user_id`;
   return { text, values };
 }

@@ -25,13 +25,17 @@ beforeEach(() => {
 
 describe("GET /api/users/search", () => {
   it("AC22: returns the matching users", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [{ user_id: 1, name: "John Doe", email: "john.doe@example.com" }] });
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ user_id: 1, name: "John Doe", email: "john.doe@example.com", order_ids: [1, 13] }],
+    });
 
     const res = await get({ model: "GLA", tags: "SUV" });
 
     expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("p.model = $1"), ["GLA", ["suv"]]);
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith([{ userId: 1, name: "John Doe", email: "john.doe@example.com" }]);
+    expect(res.json).toHaveBeenCalledWith([
+      { userId: 1, name: "John Doe", email: "john.doe@example.com", orderIds: [1, 13] },
+    ]);
   });
 
   it("AC28: invalid filters: 400 with every problem, without querying", async () => {

@@ -60,10 +60,10 @@ describe("buildUserSearchQuery", () => {
     expect(values).toEqual([]);
   });
 
-  it("AC22: lists each user once, ordered by name", () => {
-    expect(buildUserSearchQuery({}).text).toMatch(
-      /SELECT DISTINCT u\.user_id, u\.name, u\.email[\s\S]*ORDER BY u\.name, u\.user_id/
-    );
+  it("AC22: lists each user once with the matching order ids, ordered by name", () => {
+    const { text } = buildUserSearchQuery({});
+    expect(text).toContain("ARRAY_AGG(o.order_id ORDER BY o.order_id) AS order_ids");
+    expect(text).toMatch(/GROUP BY u\.user_id, u\.name, u\.email\s+ORDER BY u\.name, u\.user_id/);
   });
 
   it("AC23-AC27: every filter is a condition on the same order, with bind parameters", () => {
