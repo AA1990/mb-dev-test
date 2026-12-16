@@ -29,7 +29,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | AC2 | The current status is the order's `state_history` row with `current_state = TRUE`. When there are several, the one with the highest `history_id` (A1). |
 | AC3 | Orders are sorted by `orderId` ascending. |
 | AC4 | The table shows the 9 columns (Order ID, User, Model, Tags, Order Date, Current Status Date, Status, Action, Cancel), with one cell per column in every row. |
-| AC5 | Action shows a "Next Step" button, enabled only when the status is Pending or Shipped. Cancel shows a "Cancel" button, enabled only when the status is Pending or Shipped. |
+| AC5 | Every row shows a "Next Step" button in Action and a "Cancel" button in Cancel. "Next Step" is enabled only when the status has a next one, Pending or Shipped (A13). "Cancel" is enabled only when the status is Pending (A12). |
 | AC6 | The database connection is released after every request, including when the query fails. |
 
 ### 2. Add product
@@ -90,7 +90,8 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | A9  | A search without filters is valid and returns every user who has orders. | No filter means no restriction. |
 | A10 | "Next Step" is a `POST` to an action, not a `PATCH` of the status. | The client asks for "the next status" and the server decides which one. The call is not idempotent, so `POST`. |
 | A11 | `year` is an integer from 1886 (the first Benz Patent-Motorwagen) to next year. | Rejects obvious typos without blocking upcoming models. |
-| A12 | Cancel is implemented as a bonus: Pending or Shipped → Cancelled, otherwise `409`. | The table requires a Cancel column but no task describes it. |
+| A12 | Cancel is implemented as a bonus, and only a Pending order can be cancelled. Any other status returns `409`. | The table has a Cancel column and a Cancel button, but no task describes the rule, so it is inferred. From the data: all 13 cancelled orders in the seed go straight from Pending to Cancelled, none after Shipped. From common practice: once an order has shipped, stopping it is a return, not a cancellation. On a real team I would confirm this rule with the product owner before building it. |
+| A13 | Buttons that cannot act are shown disabled, not hidden. The server still validates every transition. | The user sees which actions exist and which do not apply, and no click leads to a predictable error. The server stays the source of truth. |
 
 ## Data findings
 
