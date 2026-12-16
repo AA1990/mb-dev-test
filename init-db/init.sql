@@ -237,3 +237,7 @@ INSERT INTO state_history (order_id, state_id, current_state) VALUES
 (46, 1, FALSE), (46, 4, TRUE),
 (47, 1, FALSE), (47, 4, TRUE),
 (48, 1, TRUE), (48, 4, TRUE);
+
+-- Products were inserted with explicit ids, which does not advance the SERIAL sequence.
+-- Move it past the highest id so new products do not collide with the seed (docs/SPEC.md F2).
+SELECT setval(pg_get_serial_sequence('products', 'product_id'), (SELECT MAX(product_id) FROM products));
