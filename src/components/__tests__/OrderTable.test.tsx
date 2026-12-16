@@ -1,10 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, setLogger } from 'react-query';
 import { OrderTable } from '@/components/OrderTable';
 import { Order } from '@/types/order';
 import axios from 'axios';
 
 jest.mock('axios');
+
+// react-query logs every failed request; the tests assert on errors explicitly.
+setLogger({ log: () => {}, warn: () => {}, error: () => {} });
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
 const order = (orderId: number, status: string | null): Order => ({
@@ -54,6 +57,7 @@ async function rowFor(orderId: number) {
 
 describe('OrderTable', () => {
   beforeEach(() => {
+    jest.resetAllMocks();
     mockedAxios.get.mockResolvedValue({ data: mockOrders });
   });
 
@@ -92,4 +96,60 @@ describe('OrderTable', () => {
       expect(row.getByRole('button', { name: 'Cancel' }).hasAttribute('disabled')).toBe(!cancelEnabled);
     }
   );
+
+  describe('Next Step', () => {
+    const nextStepButton = async (orderId: number) =>
+      within(await rowFor(orderId)).getByRole('button', { name: 'Next Step' });
+
+    const shipped = { orderId: 1, status: 'Shipped', currentStatusDate: '2026-12-16T10:30:00.000Z' };
+
+    it('AC18: calls the endpoint and shows the new status before the reload finishes', async () => {
+      mockedAxios.post.mockResolvedValue({ data: shipped });
+      mockedAxios.get.mockResolvedValueOnce({ data: mockOrders }).mockReturnValue(new Promise(() => {}));
+      renderComponent();
+
+      fireEvent.click(await nextStepButton(1));
+
+      await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledWith('/api/orders/1/next-status'));
+      await waitFor(async () =>
+        expect(within(await rowFor(1)).getAllByRole('cell')[6]).toHaveTextContent('Shipped')
+      );
+    });
+
+    it('AC18: reloads the orders from the server after the change', async () => {
+      mockedAxios.post.mockResolvedValue({ data: shipped });
+      mockedAxios.get
+        .mockResolvedValueOnce({ data: mockOrders })
+        .mockResolvedValueOnce({ data: [order(1, 'Shipped'), ...mockOrders.slice(1)] });
+      renderComponent();
+
+      fireEvent.click(await nextStepButton(1));
+
+      await waitFor(() => expect(mockedAxios.get).toHaveBeenCalledTimes(2));
+      expect(within(await rowFor(1)).getAllByRole('cell')[6]).toHaveTextContent('Shipped');
+      expect(await nextStepButton(1)).toBeEnabled();
+    });
+
+    it('AC18: disables the button while the request is in flight', async () => {
+      mockedAxios.post.mockReturnValue(new Promise(() => {}));
+      renderComponent();
+
+      const button = await nextStepButton(1);
+      fireEvent.click(button);
+
+      await waitFor(() => expect(button).toBeDisabled());
+      expect(await nextStepButton(2)).toBeEnabled();
+    });
+
+    it('AC18: shows the error from the server', async () => {
+      mockedAxios.post.mockRejectedValue({
+        response: { status: 409, data: { error: 'Order 1 is Delivered and cannot change to the requested status.' } },
+      });
+      renderComponent();
+
+      fireEvent.click(await nextStepButton(1));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Order 1 is Delivered');
+    });
+  });
 });

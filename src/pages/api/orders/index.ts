@@ -1,6 +1,6 @@
 import { getDBConnection } from "@/database/database";
 import { findAllOrders } from "@/database/orders";
-import { allowMethods, internalServerError } from "@/server/http";
+import { allowMethods, sendError } from "@/server/http";
 import { RESPONSE_CODES } from "@/types/api";
 import { NextApiRequest, NextApiResponse } from "next";
 
@@ -13,6 +13,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const orders = await findAllOrders(getDBConnection());
     res.status(RESPONSE_CODES.OK).json(orders);
   } catch (error) {
-    internalServerError(res, "Error fetching orders", error);
+    sendError(res, "Error fetching orders", error);
   }
 }

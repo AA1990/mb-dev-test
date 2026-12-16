@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from 'react-query';
+import { useMutation, useQuery, useQueryClient } from 'react-query';
 import axios from 'axios';
 import {
   Table,
@@ -23,6 +23,7 @@ import {
 import { Order } from '@/types/order';
 import { canCancel, nextStatus } from '@/domain/orderStatus';
 import { formatDateTime } from '@/utils/formatDateTime';
+import { apiErrorMessage } from '@/utils/apiErrorMessage';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -32,6 +33,25 @@ export const OrderTable = () => {
     async () => {
       const response = await axios.get('/api/orders');
       return response.data;
+    }
+  );
+
+  const queryClient = useQueryClient();
+  const nextStep = useMutation(
+    async (orderId: number) => {
+      const response = await axios.post<Pick<Order, 'orderId' | 'status' | 'currentStatusDate'>>(
+        `/api/orders/${orderId}/next-status`
+      );
+      return response.data;
+    },
+    {
+      onSuccess: (change) => {
+        // Show the new status at once, so a second click cannot act on the old one, then reload from the server.
+        queryClient.setQueryData<Order[]>('orders', (current = []) =>
+          current.map((order) => (order.orderId === change.orderId ? { ...order, ...change } : order))
+        );
+        queryClient.invalidateQueries('orders');
+      },
     }
   );
 
@@ -184,6 +204,11 @@ export const OrderTable = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      {nextStep.isError && (
+        <Alert severity="error" onClose={() => nextStep.reset()} sx={{ my: 2 }}>
+          {apiErrorMessage(nextStep.error, 'Could not move the order to its next status.')}
+        </Alert>
+      )}
       <TableContainer component={Paper}>
         <Table>
           <TableHead>
@@ -217,8 +242,11 @@ export const OrderTable = () => {
                   {/* Disabled rather than hidden when there is no next status (SPEC A13). */}
                   <Button
                     variant="contained"
-                    disabled={nextStatus(order.status) === null}
-                    onClick={() => console.log('NEXT STEP')}
+                    disabled={
+                      nextStatus(order.status) === null ||
+                      (nextStep.isLoading && nextStep.variables === order.orderId)
+                    }
+                    onClick={() => nextStep.mutate(order.orderId)}
                   >
                     Next Step
                   </Button>
