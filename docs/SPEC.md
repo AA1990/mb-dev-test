@@ -59,7 +59,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | ID   | Criterion |
 | ---- | --- |
 | AC19 | `GET /api/reports/orders` returns the number of orders per product, year, month and status, for orders placed in the last 12 months (A7). |
-| AC20 | Each row has `productId`, `model`, `year`, `month` (1-12), `status` and `orders` (count). Combinations without orders are omitted. |
+| AC20 | The response has the window (`from` included, `to` excluded, `YYYY-MM-DD`) and `rows`. Each row has `productId`, `model`, `year`, `month` (1-12), `status` and `orders` (count). Combinations without orders are omitted. The report is API only: the assignment asks for the endpoint. |
 | AC21 | Rows are sorted by `productId`, `year`, `month` and `status`. |
 
 ### 5. Search
