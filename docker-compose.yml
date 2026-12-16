@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: postgres-db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: database
+    ports:
+      - "5555:5432"
+    volumes:
+      - postgres-data-18:/var/lib/postgresql
+      - ./init-db:/docker-entrypoint-initdb.d
+
+volumes:
+  postgres-data-18:

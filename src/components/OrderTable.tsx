@@ -1,0 +1,227 @@
+import { useState } from 'react';
+import { useQuery } from 'react-query';
+import axios from 'axios';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Button,
+  Box,
+  CircularProgress,
+  Alert,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+  Chip
+} from '@mui/material';
+import { Order } from '@/types/order';
+import AddIcon from '@mui/icons-material/Add';
+import CloseIcon from '@mui/icons-material/Close';
+
+export const OrderTable = () => {
+  const { data: orders = [], isLoading, error } = useQuery<Order[]>(
+    'orders',
+    async () => {
+      const response = await axios.get('/api/orders');
+      return response.data;
+    }
+  );
+
+  const [open, setOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    model: '',
+    description: '',
+    year: '',
+    gears: '',
+    tags: [] as string[],
+    tagInput: ''
+  });
+
+  const handleClickOpen = () => {
+    setOpen(true);
+  };
+
+  const handleClose = () => {
+    setOpen(false);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleTagInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, tagInput: e.target.value });
+  };
+
+  const handleAddTag = () => {
+    if (formData.tagInput.trim() !== '') {
+      setFormData({
+        ...formData,
+        tags: [...formData.tags, formData.tagInput.trim()],
+        tagInput: ''
+      });
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setFormData({
+      ...formData,
+      tags: formData.tags.filter((tag) => tag !== tagToRemove)
+    });
+  };
+
+  const handleSubmit = () => {
+    console.log({
+      model: formData.model,
+      description: formData.description,
+      year: formData.year,
+      gears: formData.gears,
+      tags: formData.tags
+    });
+    handleClose();
+  };
+
+  if (isLoading) return <CircularProgress />;
+  if (error) return <Alert severity="error">Error loading cars</Alert>;
+
+  return (
+    <Box p={3}>
+      <Button variant="contained" onClick={handleClickOpen}>
+        Add new Car
+      </Button>
+      <Dialog open={open} onClose={handleClose}>
+        <DialogTitle>Add New Car</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            margin="dense"
+            name="model"
+            label="Model"
+            type="text"
+            fullWidth
+            value={formData.model}
+            onChange={handleInputChange}
+          />
+          <TextField
+            margin="dense"
+            name="description"
+            label="Description"
+            type="text"
+            fullWidth
+            value={formData.description}
+            onChange={handleInputChange}
+          />
+          <TextField
+            margin="dense"
+            name="year"
+            label="Year"
+            type="number"
+            fullWidth
+            value={formData.year}
+            onChange={handleInputChange}
+          />
+          <TextField
+            margin="dense"
+            name="gears"
+            label="Gears"
+            type="number"
+            fullWidth
+            value={formData.gears}
+            onChange={handleInputChange}
+          />
+          <Box mt={2}>
+            <TextField
+              margin="dense"
+              name="tagInput"
+              label="Tags"
+              type="text"
+              fullWidth
+              value={formData.tagInput}
+              onChange={handleTagInputChange}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddTag();
+                }
+              }}
+            />
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleAddTag}
+              startIcon={<AddIcon />}
+            >
+              Add Tag
+            </Button>
+            <Box mt={2}>
+              {formData.tags.map((tag, index) => (
+                <Chip
+                  key={index}
+                  label={tag}
+                  onDelete={() => handleRemoveTag(tag)}
+                  deleteIcon={<CloseIcon />}
+                  style={{ margin: '4px' }}
+                />
+              ))}
+            </Box>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleClose} color="primary">
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} color="primary">
+            Add Car
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <TableContainer component={Paper}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Order ID</TableCell>
+              <TableCell>User</TableCell>
+              <TableCell>Model</TableCell>
+              <TableCell>Tags</TableCell>
+              <TableCell>Order Date</TableCell>
+              <TableCell>Current Status Date</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell>Action</TableCell>
+              <TableCell>Cancel</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {orders.map((order) => (
+              <TableRow key={order.order_id}>
+                <TableCell>{order.order_id}</TableCell>
+                <TableCell>
+                  <Button
+                    variant="contained"
+                    onClick={() => console.log('NEXT STEP')}
+                  >
+                    Next Step
+                  </Button>
+                </TableCell>
+                <TableCell>
+                  <Button
+                    variant="contained"
+                    onClick={() => console.log('Cancel')}
+                  >
+                    Cancel
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
+  );
+};
