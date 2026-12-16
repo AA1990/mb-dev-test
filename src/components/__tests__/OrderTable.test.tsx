@@ -241,4 +241,35 @@ describe('OrderTable', () => {
       );
     });
   });
+
+  describe('Cancel', () => {
+    const cancelButton = async (orderId: number) =>
+      within(await rowFor(orderId)).getByRole('button', { name: 'Cancel' });
+
+    it('A12: asks for confirmation, then cancels the order and shows the new status', async () => {
+      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      mockedAxios.post.mockResolvedValue({
+        data: { orderId: 1, status: 'Cancelled', currentStatusDate: '2026-12-16T10:30:00.000Z' },
+      });
+      mockedAxios.get.mockResolvedValueOnce({ data: mockOrders }).mockReturnValue(new Promise(() => {}));
+      renderComponent();
+
+      fireEvent.click(await cancelButton(1));
+
+      expect(window.confirm).toHaveBeenCalledWith('Cancel order #1? This cannot be undone.');
+      await waitFor(() => expect(mockedAxios.post).toHaveBeenCalledWith('/api/orders/1/cancel'));
+      await waitFor(async () =>
+        expect(within(await rowFor(1)).getAllByRole('cell')[6]).toHaveTextContent('Cancelled')
+      );
+    });
+
+    it('A12: does nothing when the confirmation is declined', async () => {
+      jest.spyOn(window, 'confirm').mockReturnValue(false);
+      renderComponent();
+
+      fireEvent.click(await cancelButton(1));
+
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+    });
+  });
 });

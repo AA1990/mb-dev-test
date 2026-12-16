@@ -23,14 +23,17 @@ import { formatDateTime } from '@/utils/formatDateTime';
 import { apiErrorMessage } from '@/utils/apiErrorMessage';
 
 
+type StatusAction = 'next-status' | 'cancel';
+
 export const OrderTable = () => {
   const { data: orders = [], isLoading, error } = useOrders();
 
   const queryClient = useQueryClient();
-  const nextStep = useMutation(
-    async (orderId: number) => {
+  // Next Step and Cancel share one mutation: both change the status of one order through the API.
+  const statusChange = useMutation(
+    async ({ orderId, action }: { orderId: number; action: StatusAction }) => {
       const response = await axios.post<Pick<Order, 'orderId' | 'status' | 'currentStatusDate'>>(
-        `/api/orders/${orderId}/next-status`
+        `/api/orders/${orderId}/${action}`
       );
       return response.data;
     },
@@ -49,6 +52,9 @@ export const OrderTable = () => {
 
   const options = useOrderOptions(orders);
 
+  // Only the row whose request is in flight is locked.
+  const isChanging = (orderId: number) => statusChange.isLoading && statusChange.variables?.orderId === orderId;
+
   if (isLoading) return <CircularProgress />;
   if (error) return <Alert severity="error">Error loading cars</Alert>;
 
@@ -63,9 +69,9 @@ export const OrderTable = () => {
         modelOptions={options.models}
         tagOptions={options.tags}
       />
-      {nextStep.isError && (
-        <Alert severity="error" onClose={() => nextStep.reset()} sx={{ my: 2 }}>
-          {apiErrorMessage(nextStep.error, 'Could not move the order to its next status.')}
+      {statusChange.isError && (
+        <Alert severity="error" onClose={() => statusChange.reset()} sx={{ my: 2 }}>
+          {apiErrorMessage(statusChange.error, 'Could not change the status of the order.')}
         </Alert>
       )}
       <TableContainer component={Paper}>
@@ -101,11 +107,8 @@ export const OrderTable = () => {
                   {/* Disabled rather than hidden when there is no next status (SPEC A13). */}
                   <Button
                     variant="contained"
-                    disabled={
-                      nextStatus(order.status) === null ||
-                      (nextStep.isLoading && nextStep.variables === order.orderId)
-                    }
-                    onClick={() => nextStep.mutate(order.orderId)}
+                    disabled={nextStatus(order.status) === null || isChanging(order.orderId)}
+                    onClick={() => statusChange.mutate({ orderId: order.orderId, action: 'next-status' })}
                   >
                     Next Step
                   </Button>
@@ -113,8 +116,14 @@ export const OrderTable = () => {
                 <TableCell>
                   <Button
                     variant="contained"
-                    disabled={!canCancel(order.status)}
-                    onClick={() => console.log('Cancel')}
+                    color="error"
+                    disabled={!canCancel(order.status) || isChanging(order.orderId)}
+                    onClick={() => {
+                      // Cancelling cannot be undone, so it is confirmed first.
+                      if (window.confirm(`Cancel order #${order.orderId}? This cannot be undone.`)) {
+                        statusChange.mutate({ orderId: order.orderId, action: 'cancel' });
+                      }
+                    }}
                   >
                     Cancel
                   </Button>
