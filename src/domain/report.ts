@@ -58,3 +58,30 @@ export const ORDERS_REPORT_SQL = `
   WHERE o.order_date >= $1::date AND o.order_date < $2::date
   GROUP BY p.product_id, p.model, order_year, order_month, cs.state_name
   ORDER BY p.product_id, order_year, order_month, cs.state_name`;
+
+// One line per product and month, with a column per status: easier to read than one row per status.
+export interface ReportLine {
+  productId: number;
+  model: string;
+  year: number;
+  month: number;
+  byStatus: Partial<Record<string, number>>;
+  total: number;
+}
+
+export function pivotReport(rows: readonly ReportRow[]): ReportLine[] {
+  const lines = new Map<string, ReportLine>();
+  for (const row of rows) {
+    const key = `${row.productId}-${row.year}-${row.month}`;
+    let line = lines.get(key);
+    if (line === undefined) {
+      line = { productId: row.productId, model: row.model, year: row.year, month: row.month, byStatus: {}, total: 0 };
+      lines.set(key, line);
+    }
+    const status = row.status ?? "Unknown";
+    line.byStatus[status] = (line.byStatus[status] ?? 0) + row.orders;
+    line.total += row.orders;
+  }
+  // Rows arrive sorted by product, year and month, and Map keeps insertion order.
+  return [...lines.values()];
+}

@@ -59,8 +59,9 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | ID   | Criterion |
 | ---- | --- |
 | AC19 | `GET /api/reports/orders` returns the number of orders per product, year, month and status, for orders placed in the last 12 months (A7). |
-| AC20 | The response has the window (`from` included, `to` excluded, `YYYY-MM-DD`) and `rows`. Each row has `productId`, `model`, `year`, `month` (1-12), `status` and `orders` (count). Combinations without orders are omitted. The report is API only: the assignment asks for the endpoint. |
+| AC20 | The response has the window (`from` included, `to` excluded, `YYYY-MM-DD`) and `rows`. Each row has `productId`, `model`, `year`, `month` (1-12), `status` and `orders` (count). Combinations without orders are omitted. |
 | AC21 | Rows are sorted by `productId`, `year`, `month` and `status`. |
+| AC31 | A Report tab shows the report with one line per product and month, a column per status and a total, the window it covers, and a product filter that defaults to all products (A17). |
 
 ### 5. Search
 
@@ -96,6 +97,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | A14 | Tag names match case-insensitively (`suv` is `SUV`), and the stored tag keeps its existing spelling. | Tag names are labels, not codes: a different case is a typing difference, not a different tag. It also prevents near-duplicates such as `SUV` and `suv`. |
 | A15 | New products can only use existing tags; unknown tags are rejected instead of created. A product may have no tags. | The assignment does not say tags can be created from this form. Tags are a shared catalogue used by the search (task 5), so free-text creation would fill it with typos and duplicates. Managing tags would be a separate feature. |
 | A16 | The form's suggestions come from data the page already has or can read directly: models and tags from the loaded orders, descriptions from the public albums endpoint. No endpoint was added for them. The server still validates everything. | Good guidance for the user at no extra API surface. Limitation: a tag no order uses yet is not suggested. A `GET /api/tags` endpoint is the proper source and is listed under "With more time". |
+| A17 | "A report of orders for each product" means one report covering every product, not a report for a product the user picks. The endpoint takes no product parameter and returns every product with orders in the window; the UI adds an optional product filter over that data. | "For each product" reads as a grouping, like "grouped by month, year and state". The filter covers the other reading at no API cost. With many products, a `productId` query parameter would move the filter to the server. |
 
 ## Data findings
 

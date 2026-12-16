@@ -1,4 +1,4 @@
-import { ORDERS_REPORT_SQL, reportWindow } from "@/domain/report";
+import { ORDERS_REPORT_SQL, pivotReport, reportWindow } from "@/domain/report";
 
 describe("reportWindow", () => {
   it.each([
@@ -26,5 +26,23 @@ describe("ORDERS_REPORT_SQL", () => {
 
   it("AC21: sorts by product, year, month and status", () => {
     expect(ORDERS_REPORT_SQL).toMatch(/ORDER BY p\.product_id, order_year, order_month, cs\.state_name$/);
+  });
+});
+
+describe("pivotReport", () => {
+  it("AC31: one line per product and month, with a count per status and a total", () => {
+    const row = { productId: 12, model: "GLA", year: 2026 };
+    expect(
+      pivotReport([
+        { ...row, month: 11, status: "Pending", orders: 1 },
+        { ...row, month: 12, status: "Delivered", orders: 2 },
+        { ...row, month: 12, status: "Pending", orders: 1 },
+        { productId: 13, model: "GLB", year: 2026, month: 12, status: null, orders: 1 },
+      ])
+    ).toEqual([
+      { ...row, month: 11, byStatus: { Pending: 1 }, total: 1 },
+      { ...row, month: 12, byStatus: { Delivered: 2, Pending: 1 }, total: 3 },
+      { productId: 13, model: "GLB", year: 2026, month: 12, byStatus: { Unknown: 1 }, total: 1 },
+    ]);
   });
 });
