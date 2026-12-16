@@ -7,7 +7,9 @@ export enum METHOD {
 export default class CustomError extends Error {
   constructor(
     public code: ValueOf<typeof RESPONSE_CODES>,
-    public message: string
+    public message: string,
+    // Field-level problems for validation errors, e.g. ["year must be an integer"].
+    public details?: string[]
   ) {
     // Passing the message to Error keeps it in stack traces and logs.
     super(message);

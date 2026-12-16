@@ -15,7 +15,7 @@ export function allowMethods(req: NextApiRequest, res: NextApiResponse, methods:
 // it is logged and the client gets a generic 500 without internal details.
 export function sendError(res: NextApiResponse, context: string, error: unknown): void {
   if (error instanceof CustomError) {
-    res.status(error.code).json({ error: error.message });
+    res.status(error.code).json(error.details ? { error: error.message, details: error.details } : { error: error.message });
     return;
   }
   console.error(`${context}:`, error);

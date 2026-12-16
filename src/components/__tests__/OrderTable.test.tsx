@@ -152,4 +152,65 @@ describe('OrderTable', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Order 1 is Delivered');
     });
   });
+
+  describe('Add New Car', () => {
+    async function fillForm() {
+      renderComponent();
+      fireEvent.click(await screen.findByRole('button', { name: 'Add new Car' }));
+      const dialog = within(await screen.findByRole('dialog'));
+      fireEvent.change(dialog.getByLabelText('Model'), { target: { value: 'GLA' } });
+      fireEvent.change(dialog.getByLabelText('Description'), { target: { value: 'quidem molestiae enim' } });
+      fireEvent.change(dialog.getByLabelText('Year'), { target: { value: '2026' } });
+      fireEvent.change(dialog.getByLabelText('Gears'), { target: { value: '6' } });
+      fireEvent.change(dialog.getByLabelText('Tags'), { target: { value: 'SUV' } });
+      fireEvent.click(dialog.getByRole('button', { name: 'Add Tag' }));
+      return dialog;
+    }
+
+    it('AC13: submits the form with numbers and tags, then closes and resets it', async () => {
+      mockedAxios.post.mockResolvedValue({ data: { productId: 28 } });
+      const dialog = await fillForm();
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Add Car' }));
+
+      await waitFor(() =>
+        expect(mockedAxios.post).toHaveBeenCalledWith('/api/products', {
+          model: 'GLA',
+          description: 'quidem molestiae enim',
+          year: 2026,
+          gears: 6,
+          tags: ['SUV'],
+        })
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: 'Add new Car' }));
+      expect(within(await screen.findByRole('dialog')).getByLabelText('Model')).toHaveValue('');
+    });
+
+    it('AC13: shows the server error and its details, and keeps the form open', async () => {
+      mockedAxios.post.mockRejectedValue({
+        response: { status: 400, data: { error: 'Invalid product.', details: ['year must be an integer from 1886 to 2027'] } },
+      });
+      const dialog = await fillForm();
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Add Car' }));
+
+      const alert = await dialog.findByRole('alert');
+      expect(alert).toHaveTextContent('Invalid product.');
+      expect(alert).toHaveTextContent('year must be an integer from 1886 to 2027');
+      expect(dialog.getByLabelText('Model')).toHaveValue('GLA');
+    });
+
+    it('AC13: sends empty number fields as null', async () => {
+      mockedAxios.post.mockReturnValue(new Promise(() => {}));
+      renderComponent();
+      fireEvent.click(await screen.findByRole('button', { name: 'Add new Car' }));
+
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Add Car' }));
+
+      await waitFor(() =>
+        expect(mockedAxios.post).toHaveBeenCalledWith('/api/products', expect.objectContaining({ year: null, gears: null }))
+      );
+    });
+  });
 });

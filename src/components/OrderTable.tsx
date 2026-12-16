@@ -23,9 +23,18 @@ import {
 import { Order } from '@/types/order';
 import { canCancel, nextStatus } from '@/domain/orderStatus';
 import { formatDateTime } from '@/utils/formatDateTime';
-import { apiErrorMessage } from '@/utils/apiErrorMessage';
+import { apiErrorDetails, apiErrorMessage } from '@/utils/apiErrorMessage';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
+
+const EMPTY_FORM = {
+  model: '',
+  description: '',
+  year: '',
+  gears: '',
+  tags: [] as string[],
+  tagInput: ''
+};
 
 export const OrderTable = () => {
   const { data: orders = [], isLoading, error } = useQuery<Order[]>(
@@ -56,14 +65,25 @@ export const OrderTable = () => {
   );
 
   const [open, setOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    model: '',
-    description: '',
-    year: '',
-    gears: '',
-    tags: [] as string[],
-    tagInput: ''
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+
+  const createProduct = useMutation(
+    // Empty number fields are sent as null so the server reports them as missing, not as 0.
+    () =>
+      axios.post('/api/products', {
+        model: formData.model,
+        description: formData.description,
+        year: formData.year === '' ? null : Number(formData.year),
+        gears: formData.gears === '' ? null : Number(formData.gears),
+        tags: formData.tags
+      }),
+    {
+      onSuccess: () => {
+        setOpen(false);
+        setFormData(EMPTY_FORM);
+      }
+    }
+  );
 
   const handleClickOpen = () => {
     setOpen(true);
@@ -71,6 +91,7 @@ export const OrderTable = () => {
 
   const handleClose = () => {
     setOpen(false);
+    createProduct.reset();
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,14 +121,7 @@ export const OrderTable = () => {
   };
 
   const handleSubmit = () => {
-    console.log({
-      model: formData.model,
-      description: formData.description,
-      year: formData.year,
-      gears: formData.gears,
-      tags: formData.tags
-    });
-    handleClose();
+    createProduct.mutate();
   };
 
   if (isLoading) return <CircularProgress />;
@@ -121,6 +135,14 @@ export const OrderTable = () => {
       <Dialog open={open} onClose={handleClose}>
         <DialogTitle>Add New Car</DialogTitle>
         <DialogContent>
+          {createProduct.isError && (
+            <Alert severity="error" sx={{ mb: 1 }}>
+              {apiErrorMessage(createProduct.error, 'Could not add the car.')}
+              {apiErrorDetails(createProduct.error).map((detail) => (
+                <div key={detail}>{detail}</div>
+              ))}
+            </Alert>
+          )}
           <TextField
             autoFocus
             margin="dense"
@@ -199,7 +221,7 @@ export const OrderTable = () => {
           <Button onClick={handleClose} color="primary">
             Cancel
           </Button>
-          <Button onClick={handleSubmit} color="primary">
+          <Button onClick={handleSubmit} color="primary" disabled={createProduct.isLoading}>
             Add Car
           </Button>
         </DialogActions>

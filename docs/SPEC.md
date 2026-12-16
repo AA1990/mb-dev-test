@@ -38,8 +38,8 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | ---- | --- |
 | AC7  | `POST /api/products` with `{ model, description, year, gears, tags }` stores the product and its tags, and returns `201` with the created product, including its id and tag names. |
 | AC8  | The description must match the title of one album from `https://jsonplaceholder.typicode.com/albums` (A3). Otherwise `400`, and nothing is stored. |
-| AC9  | Invalid payload returns `400` listing every invalid field: `model` and `description` non-empty strings, `year` an integer (A11), `gears` a positive integer, `tags` an array of non-empty strings. |
-| AC10 | Existing tags are reused by name, case-insensitively. Unknown tags are created. Repeated tags in the request are stored once. |
+| AC9  | Invalid payload returns `400` listing every invalid field: `model` (at most 100 characters) and `description` non-empty strings, `year` an integer (A11), `gears` an integer from 1 to 20 (A11), `tags` an optional array of non-empty strings. |
+| AC10 | Tags must already exist: they are matched by name, case-insensitively (A14). A tag that does not exist is rejected with `400` naming it and listing the valid tags, and nothing is stored (A15). Repeated tags in the request are stored once. |
 | AC11 | If the albums service fails or does not answer within 5 seconds, `502`, and nothing is stored. |
 | AC12 | The product and its tag links are stored in one transaction: a failure stores nothing. |
 | AC13 | Submitting the "Add New Car" form calls the endpoint. On success the dialog closes and the form resets. On error the message is shown in the dialog, which stays open. |
@@ -89,18 +89,20 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | A8  | Dates are `YYYY-MM-DD`, in UTC like the stored timestamps (F6). `endDate` is exclusive ("before"). | Assignment wording. Exclusive end dates also avoid end-of-day boundary issues. |
 | A9  | A search without filters is valid and returns every user who has orders. | No filter means no restriction. |
 | A10 | "Next Step" is a `POST` to an action, not a `PATCH` of the status. | The client asks for "the next status" and the server decides which one. The call is not idempotent, so `POST`. |
-| A11 | `year` is an integer from 1886 (the first Benz Patent-Motorwagen) to next year. | Rejects obvious typos without blocking upcoming models. |
+| A11 | `year` is an integer from 1886 (the first Benz Patent-Motorwagen) to next year. `gears` is an integer from 1 to 20. `model` fits the `VARCHAR(100)` column. | Rejects obvious typos without blocking upcoming models. The gear limit is generous (production cars have at most 10) but stops absurd values. |
 | A12 | Cancel is implemented as a bonus, and only a Pending order can be cancelled. Any other status returns `409`. | The table has a Cancel column and a Cancel button, but no task describes the rule, so it is inferred. From the data: all 13 cancelled orders in the seed go straight from Pending to Cancelled, none after Shipped. From common practice: once an order has shipped, stopping it is a return, not a cancellation. On a real team I would confirm this rule with the product owner before building it. |
 | A13 | Buttons that cannot act are shown disabled, not hidden. The server still validates every transition. | The user sees which actions exist and which do not apply, and no click leads to a predictable error. The server stays the source of truth. |
+| A14 | Tag names match case-insensitively (`suv` is `SUV`), and the stored tag keeps its existing spelling. | Tag names are labels, not codes: a different case is a typing difference, not a different tag. It also prevents near-duplicates such as `SUV` and `suv`. |
+| A15 | New products can only use existing tags; unknown tags are rejected instead of created. A product may have no tags. | The assignment does not say tags can be created from this form. Tags are a shared catalogue used by the search (task 5), so free-text creation would fill it with typos and duplicates. Managing tags would be a separate feature. |
 
 ## Data findings
 
 | ID | Finding | Handling |
 | --- | --- | --- |
 | F1 | Orders 21 and 48 have two rows with `current_state = TRUE` (`init-db/init.sql:212`, `:239`). Order 48 is both Pending and Cancelled. | A1. Status changes always leave exactly one current row (AC15). |
-| F2 | Products are inserted with explicit ids 12-27 (`init-db/init.sql:67`), so the `SERIAL` sequence stays at 1. The 12th new product would fail on a duplicate key. | Reset the sequence at the end of `init.sql` with `setval`. Requires `docker compose down -v` to re-run the script. |
+| F2 | Products are inserted with explicit ids 12-27 (`init-db/init.sql:67`), so the `SERIAL` sequence stays at 1. The 12th new product would fail on a duplicate key. | `init.sql` now ends with a `setval` that moves the sequence past the seed. An existing database needs `docker compose down -v` to re-run the script, or the same statement run once. |
 | F3 | All seed orders share the same `order_date`, the moment the script ran. | The report is tested with fixed data in unit tests. |
-| F4 | `tags.name` is not unique, and products have no description. | AC10 reuses tags by name. Descriptions are only validated for new products. |
+| F4 | `tags.name` is not unique, and products have no description. | If two tags share a name, the one with the lowest id is used. Descriptions are only validated for new products. |
 | F5 | The seed comment says 50 orders; there are 48. | No impact. |
 | F6 | Dates are `TIMESTAMP WITHOUT TIME ZONE` written by a database running in UTC, but `pg` reads them as the Node process's local time, so every date was off by the local offset (one hour on this machine, UTC+1). | `src/database/database.ts` registers a parser that reads them as UTC. Migrating the columns to `TIMESTAMPTZ` is listed under "With more time". |
 
