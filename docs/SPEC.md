@@ -86,7 +86,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | A5  | A product in the report is a `product_id`, shown with its model. | Model is not unique: CLA is products 21 and 22. |
 | A6  | The status in the report is the order's current status (A1). | The table and the search use the same definition, so the numbers agree. |
 | A7  | "Last 12 months" is the current calendar month and the 11 before it. | Calendar months match the grouping by month. A rolling window would cut the oldest month in half. |
-| A8  | Dates are `YYYY-MM-DD`, interpreted in the database's time zone. `endDate` is exclusive ("before"). | Assignment wording. Exclusive end dates also avoid end-of-day boundary issues. |
+| A8  | Dates are `YYYY-MM-DD`, in UTC like the stored timestamps (F6). `endDate` is exclusive ("before"). | Assignment wording. Exclusive end dates also avoid end-of-day boundary issues. |
 | A9  | A search without filters is valid and returns every user who has orders. | No filter means no restriction. |
 | A10 | "Next Step" is a `POST` to an action, not a `PATCH` of the status. | The client asks for "the next status" and the server decides which one. The call is not idempotent, so `POST`. |
 | A11 | `year` is an integer from 1886 (the first Benz Patent-Motorwagen) to next year. | Rejects obvious typos without blocking upcoming models. |
@@ -102,6 +102,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | F3 | All seed orders share the same `order_date`, the moment the script ran. | The report is tested with fixed data in unit tests. |
 | F4 | `tags.name` is not unique, and products have no description. | AC10 reuses tags by name. Descriptions are only validated for new products. |
 | F5 | The seed comment says 50 orders; there are 48. | No impact. |
+| F6 | Dates are `TIMESTAMP WITHOUT TIME ZONE` written by a database running in UTC, but `pg` reads them as the Node process's local time, so every date was off by the local offset (one hour on this machine, UTC+1). | `src/database/database.ts` registers a parser that reads them as UTC. Migrating the columns to `TIMESTAMPTZ` is listed under "With more time". |
 
 ## Out of scope
 
