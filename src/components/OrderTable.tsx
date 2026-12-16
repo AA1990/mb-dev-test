@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from 'react-query';
+import { useState } from 'react';
+import { useMutation, useQueryClient } from 'react-query';
+import { useOrderOptions, useOrders } from '@/hooks/useOrders';
 import axios from 'axios';
 import {
   Table,
@@ -21,18 +22,9 @@ import { canCancel, nextStatus } from '@/domain/orderStatus';
 import { formatDateTime } from '@/utils/formatDateTime';
 import { apiErrorMessage } from '@/utils/apiErrorMessage';
 
-function uniqueSorted(values: (string | null)[]): string[] {
-  return [...new Set(values.filter((value): value is string => value !== null))].sort();
-}
 
 export const OrderTable = () => {
-  const { data: orders = [], isLoading, error } = useQuery<Order[]>(
-    'orders',
-    async () => {
-      const response = await axios.get('/api/orders');
-      return response.data;
-    }
-  );
+  const { data: orders = [], isLoading, error } = useOrders();
 
   const queryClient = useQueryClient();
   const nextStep = useMutation(
@@ -55,9 +47,7 @@ export const OrderTable = () => {
 
   const [open, setOpen] = useState(false);
 
-  // Suggestions for the form, from the orders already loaded: no extra request.
-  const modelOptions = useMemo(() => uniqueSorted(orders.map((order) => order.model)), [orders]);
-  const tagOptions = useMemo(() => uniqueSorted(orders.flatMap((order) => order.tags)), [orders]);
+  const options = useOrderOptions(orders);
 
   if (isLoading) return <CircularProgress />;
   if (error) return <Alert severity="error">Error loading cars</Alert>;
@@ -70,8 +60,8 @@ export const OrderTable = () => {
       <AddCarDialog
         open={open}
         onClose={() => setOpen(false)}
-        modelOptions={modelOptions}
-        tagOptions={tagOptions}
+        modelOptions={options.models}
+        tagOptions={options.tags}
       />
       {nextStep.isError && (
         <Alert severity="error" onClose={() => nextStep.reset()} sx={{ my: 2 }}>

@@ -74,6 +74,7 @@ All responses are JSON. Errors have the shape `{ "error": string }`, plus `detai
 | AC27 | `gears`: exact match. |
 | AC28 | Invalid filters return `400`: a date that is not `YYYY-MM-DD`, `startDate` after `endDate`, `gears` not a positive integer. |
 | AC29 | Without filters, every user with at least one order is returned (A9). |
+| AC30 | A search panel above the table offers every filter (model and tag suggestions, date pickers, digits-only gears), runs on submit, lists the users found by name and email, says when nobody matches, and shows validation errors. Clear resets filters and results. |
 
 ## Assumptions
 

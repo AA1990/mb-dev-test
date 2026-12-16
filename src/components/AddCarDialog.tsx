@@ -116,6 +116,7 @@ export const AddCarDialog = ({ open, onClose, modelOptions, tagOptions }: AddCar
         {/* Only existing tags can be chosen (SPEC A15), so no free text here. */}
         <Autocomplete
           multiple
+          autoHighlight
           options={tagOptions}
           value={form.tags}
           onChange={(_, value) => setField('tags', value)}
